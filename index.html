@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trevon Attendance</title>
+<meta name="theme-color" content="#1F3B5A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Trevon Attendance">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<style>
+  :root { --navy:#1F3B5A; --gold:#C9A227; --bg:#F6F7F9; --red:#C62828; --green:#2E7D32; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:#1b1b1b; }
+  .wrap { max-width:480px; margin:0 auto; padding:calc(env(safe-area-inset-top) + 16px) 18px calc(env(safe-area-inset-bottom) + 24px); }
+  .hdr { background:var(--navy); color:#fff; border-radius:16px; padding:18px; margin-bottom:14px; }
+  .hdr .brand { color:var(--gold); font-weight:700; letter-spacing:4px; font-size:13px; }
+  .hdr h1 { font-size:20px; margin:2px 0; }
+  .hdr p { margin:0; color:#d6dee8; font-size:14px; white-space:pre-line; }
+  .card { background:#fff; border-radius:14px; padding:16px; margin-bottom:14px; box-shadow:0 1px 2px rgba(0,0,0,.06); }
+  label { display:block; font-weight:600; margin:12px 0 6px; font-size:14px; }
+  input, select { width:100%; font-size:16px; padding:13px 12px; border:1px solid #c8ced6; border-radius:10px; background:#fff; color:#111; -webkit-appearance:none; }
+  button { font-size:16px; border:0; border-radius:12px; padding:14px; width:100%; cursor:pointer; font-weight:600; }
+  .primary { background:var(--navy); color:#fff; }
+  .outline { background:#fff; color:var(--navy); border:1.5px solid var(--navy); }
+  .big { height:88px; font-size:26px; font-weight:800; border-radius:16px; color:#fff; letter-spacing:1px; }
+  .in { background:var(--green); } .out { background:var(--red); }
+  .link { background:none; color:var(--navy); text-decoration:underline; font-weight:500; padding:10px; }
+  .muted { color:#777; font-size:13px; text-align:center; }
+  .err { background:#fdecea; color:#b71c1c; padding:12px 14px; border-radius:10px; margin-bottom:12px; white-space:pre-line; }
+  .ok { background:#e8f5e9; color:#1b5e20; padding:12px 14px; border-radius:10px; margin-bottom:12px; white-space:pre-line; }
+  .clock { text-align:center; }
+  .clock .d { color:#777; } .clock .t { font-size:34px; font-weight:800; color:var(--navy); }
+  .times { display:flex; justify-content:space-around; margin-top:10px; text-align:center; }
+  .times small { color:#777; display:block; font-size:12px; } .times b { font-size:20px; }
+  .chip { display:inline-block; padding:6px 14px; border-radius:99px; font-weight:600; margin-top:10px; }
+  .row { display:flex; gap:10px; align-items:center; }
+  .selfie-thumb { width:70px; height:70px; border-radius:50%; object-fit:cover; display:none; }
+  .stack > * + * { margin-top:12px; }
+  /* camera */
+  #cam { position:fixed; inset:0; background:#000; z-index:10; display:none; }
+  #cam video, #cam img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  #cam video { transform:scaleX(-1); }
+  #cam .top { position:absolute; top:0; left:0; right:0; padding:calc(env(safe-area-inset-top) + 14px) 16px 14px; background:rgba(0,0,0,.55); color:#fff; text-align:center; }
+  #cam .top b { font-size:19px; display:block; }
+  #cam .bot { position:absolute; bottom:0; left:0; right:0; padding:18px 18px calc(env(safe-area-inset-bottom) + 18px); background:rgba(0,0,0,.55); display:flex; gap:12px; align-items:center; justify-content:space-between; }
+  #cam .bot button { width:auto; flex:1; }
+  #shutter { flex:0 0 84px !important; height:84px; border-radius:50%; background:#fff; border:5px solid #bbb; }
+  .ghost { background:transparent; color:#fff; border:1.5px solid #fff; }
+  /* calendar */
+  .cal-head { display:flex; align-items:center; justify-content:space-between; }
+  .cal-head button { width:56px; background:none; font-size:22px; color:var(--navy); }
+  .cal-head h2 { margin:0; font-size:20px; }
+  .grid { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; margin-top:10px; }
+  .grid .wd { text-align:center; font-size:12px; color:#888; }
+  .day { aspect-ratio:1; border-radius:8px; border:1px solid #e0e0e0; background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; font-weight:600; font-size:15px; }
+  .day small { font-size:10px; font-weight:500; }
+  .day.today { border:2px solid var(--gold); } .day.sel { border:2px solid var(--navy); }
+  .legend div { display:flex; align-items:center; gap:10px; padding:4px 0; }
+  .legend i { width:18px; height:18px; border-radius:4px; display:inline-block; }
+  .legend span { flex:1; } .legend b { min-width:24px; text-align:right; }
+  .spinner { width:26px; height:26px; border:3px solid rgba(255,255,255,.35); border-top-color:#fff; border-radius:50%; animation:sp 0.8s linear infinite; display:inline-block; vertical-align:middle; }
+  .spinner.dark { border-color:rgba(31,59,90,.2); border-top-color:var(--navy); }
+  @keyframes sp { to { transform:rotate(360deg); } }
+  .hidden { display:none !important; }
+  .iosnote { background:#fff8e1; color:#6d4c00; padding:12px 14px; border-radius:10px; margin-bottom:12px; font-size:14px; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<!-- Full-screen selfie camera -->
+<div id="cam">
+  <video id="camVideo" playsinline autoplay muted></video>
+  <img id="camShot" class="hidden" alt="">
+  <div class="top"><b id="camTitle">Selfie</b><span id="camHint">Keep your face inside the screen and tap the white button</span></div>
+  <div class="bot" id="camBar"></div>
+</div>
+<input type="file" id="fileCam" accept="image/*" capture="user" class="hidden">
+
+<script>
+/* ------------------------------------------------------------------ */
+/* Config                                                              */
+/* ------------------------------------------------------------------ */
+const BACKEND = 'https://script.google.com/macros/s/AKfycbwUHA8byDonxYYmayochSLZ3V_lq4T1lUZ0vQIEYjDzrbKC32rHHNU9g3sXxjcAcM4m/exec';
+const APP_KEY = 'trv-az0SGpB-MTgVMXU1kt0Z6YSa';
+const VERSION = 'web-1.0.0';
+
+const $ = (s) => document.querySelector(s);
+const app = $('#app');
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ------------------------------------------------------------------ */
+/* Storage (with fallbacks — some browsers block localStorage)         */
+/* ------------------------------------------------------------------ */
+const mem = {};
+const store = {
+  get(k) { try { return localStorage.getItem('trv_' + k); } catch (e) { return mem[k] || null; } },
+  set(k, v) { try { v == null ? localStorage.removeItem('trv_' + k) : localStorage.setItem('trv_' + k, v); } catch (e) { mem[k] = v; } }
+};
+function deviceId() {
+  let id = store.get('device');
+  if (!id) {
+    id = 'WEB-' + (crypto.randomUUID ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2)));
+    store.set('device', id);
+  }
+  return id;
+}
+function employee() { try { return JSON.parse(store.get('employee') || 'null'); } catch (e) { return null; } }
+function setEmployee(e) { store.set('employee', e ? JSON.stringify(e) : null); }
+
+/* ------------------------------------------------------------------ */
+/* API                                                                 */
+/* ------------------------------------------------------------------ */
+async function api(action, body = {}) {
+  let res;
+  try {
+    res = await fetch(BACKEND, {
+      method: 'POST',
+      body: JSON.stringify(Object.assign({ key: APP_KEY, action, appVersion: VERSION }, body))
+    });
+  } catch (e) {
+    throw new Error('No internet connection. Please check your data/Wi-Fi and try again.');
+  }
+  let j;
+  try { j = await res.json(); } catch (e) { throw new Error('Unexpected reply from server. Please try again.'); }
+  if (!j.ok) { const err = new Error(j.error || 'Something went wrong.'); err.reRegister = !!j.reRegister; throw err; }
+  return j;
+}
+
+/* ------------------------------------------------------------------ */
+/* Camera: live front camera (no gallery). Falls back to the phone's   */
+/* camera app via a capture-only file input if live video is blocked.  */
+/* ------------------------------------------------------------------ */
+let camStream = null;
+function openCamera({ title, confirmLabel }) {
+  return new Promise((resolve) => {
+    const cam = $('#cam'), video = $('#camVideo'), shot = $('#camShot'), bar = $('#camBar');
+    let dataUrl = null;
+    $('#camTitle').textContent = title;
+    const close = (val) => {
+      if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+      cam.style.display = 'none'; video.srcObject = null; shot.classList.add('hidden'); shot.src = '';
+      resolve(val);
+    };
+    const liveBar = () => {
+      $('#camHint').textContent = 'Keep your face inside the screen and tap the white button';
+      bar.innerHTML = '<button class="ghost" id="cCancel">Cancel</button><button id="shutter" aria-label="Take photo"></button><span style="flex:1"></span>';
+      $('#cCancel').onclick = () => close(null);
+      $('#shutter').onclick = () => {
+        const w = video.videoWidth, h = video.videoHeight;
+        if (!w) return;
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        c.getContext('2d').drawImage(video, 0, 0, w, h);
+        dataUrl = shrink(c, 800);
+        showPreview();
+      };
+    };
+    const showPreview = () => {
+      shot.src = dataUrl; shot.classList.remove('hidden'); video.classList.add('hidden');
+      $('#camHint').textContent = 'Is your face clearly visible?';
+      bar.innerHTML = '<button class="ghost" id="cRetake">Retake</button><button class="primary" id="cUse" style="background:#fff;color:#1F3B5A">' + esc(confirmLabel) + '</button>';
+      $('#cRetake').onclick = () => { dataUrl = null; shot.classList.add('hidden'); video.classList.remove('hidden'); if (!camStream) return fallback(); liveBar(); };
+      $('#cUse').onclick = () => close(dataUrl);
+    };
+    const fallback = () => {
+      const inp = $('#fileCam');
+      inp.value = '';
+      inp.onchange = async () => {
+        const f = inp.files && inp.files[0];
+        if (!f) return close(null);
+        dataUrl = await fileToJpeg(f, 800);
+        cam.style.display = 'block';
+        showPreview();
+      };
+      cam.style.display = 'none';
+      inp.click();
+    };
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      cam.style.display = 'block'; video.classList.remove('hidden');
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false })
+        .then(s => { camStream = s; video.srcObject = s; video.play().catch(() => {}); liveBar(); })
+        .catch(() => fallback());
+    } else {
+      fallback();
+    }
+  });
+}
+function shrink(canvas, max) {
+  const s = Math.min(1, max / Math.max(canvas.width, canvas.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(canvas.width * s); c.height = Math.round(canvas.height * s);
+  c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.72);
+}
+function fileToJpeg(file, max) {
+  return new Promise((res) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+      c.getContext('2d').drawImage(img, 0, 0);
+      URL.revokeObjectURL(img.src);
+      res(shrink(c, max));
+    };
+    img.src = URL.createObjectURL(file);
+  });
+}
+const b64 = (dataUrl) => String(dataUrl).split(',')[1];
+
+/* ------------------------------------------------------------------ */
+/* GPS                                                                 */
+/* ------------------------------------------------------------------ */
+function getFix(timeout = 20000) {
+  return new Promise((res) => {
+    if (!navigator.geolocation) return res(null);
+    navigator.geolocation.getCurrentPosition(
+      p => res({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }),
+      () => res(null),
+      { enableHighAccuracy: true, timeout, maximumAge: 60000 }
+    );
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Screens                                                             */
+/* ------------------------------------------------------------------ */
+function header(title, sub) {
+  return `<div class="hdr"><div class="brand">TREVON</div><h1>${esc(title)}</h1><p>${esc(sub)}</p></div>`;
+}
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+const standalone = window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+function installTip() {
+  if (standalone || store.get('tipHidden')) return '';
+  const how = isIOS
+    ? 'Tip: tap the <b>Share</b> button (square with arrow) in Safari → <b>Add to Home Screen</b>. Then open Trevon Attendance from your home screen every day.'
+    : 'Tip: open your browser menu (⋮) → <b>Add to Home screen</b>, then use the icon every day.';
+  return `<div class="iosnote">${how} <a href="#" id="hideTip">Hide</a></div>`;
+}
+function bindTip() { const h = $('#hideTip'); if (h) h.onclick = (e) => { e.preventDefault(); store.set('tipHidden', '1'); h.parentElement.remove(); }; }
+
+/* ---------- Register ---------- */
+let regSelfie = null;
+async function showRegister(msg) {
+  app.innerHTML = header('Trevon Hotels & Resorts', 'Staff attendance — one-time registration') + installTip() +
+    `<div id="regErr" class="${msg ? 'err' : 'hidden'}">${esc(msg || '')}</div>
+    <div class="card" id="regCard"><div class="muted"><span class="spinner dark"></span> Loading hotels…</div></div>`;
+  bindTip();
+  let cfg;
+  try { cfg = await api('config'); }
+  catch (e) {
+    $('#regCard').innerHTML = `<div class="err">${esc(e.message)}</div><button class="outline" id="retry">Try again</button>`;
+    $('#retry').onclick = () => showRegister();
+    return;
+  }
+  const opts = (arr) => '<option value="">— Select —</option>' + arr.map(x => `<option>${esc(x)}</option>`).join('');
+  $('#regCard').innerHTML = `
+    <label>Work or personal email</label>
+    <input id="fEmail" type="email" autocomplete="email" inputmode="email" placeholder="name@gmail.com">
+    <label>Full name</label>
+    <input id="fName" autocomplete="name" placeholder="As on your ID">
+    <label>Mobile number</label>
+    <input id="fPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="10-digit mobile">
+    <label>Designation</label>
+    <select id="fDesig">${opts(cfg.designations || [])}</select>
+    <label>Hotel</label>
+    <select id="fHotel">${opts(cfg.hotels || [])}</select>
+    <label>Registration selfie</label>
+    <div class="row"><img id="selfieThumb" class="selfie-thumb" alt=""><button class="outline" id="takeSelfie" style="width:auto;flex:1">Take selfie</button></div>
+    <div style="height:16px"></div>
+    <button class="primary" id="doReg">Register</button>`;
+  if (regSelfie) { $('#selfieThumb').src = regSelfie; $('#selfieThumb').style.display = 'block'; $('#takeSelfie').textContent = 'Retake selfie'; }
+  $('#takeSelfie').onclick = async () => {
+    const d = await openCamera({ title: 'Registration selfie', confirmLabel: 'Use this photo' });
+    if (d) { regSelfie = d; $('#selfieThumb').src = d; $('#selfieThumb').style.display = 'block'; $('#takeSelfie').textContent = 'Retake selfie'; }
+  };
+  $('#doReg').onclick = async () => {
+    const email = $('#fEmail').value.trim().toLowerCase(), name = $('#fName').value.trim(),
+      phone = $('#fPhone').value.replace(/[^\d+]/g, ''), designation = $('#fDesig').value, hotel = $('#fHotel').value;
+    const err = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? 'Please enter a valid email address.'
+      : name.length < 3 ? 'Please enter your full name.'
+      : phone.replace(/\D/g, '').length < 10 ? 'Please enter a valid mobile number.'
+      : !designation ? 'Please choose your designation.'
+      : !hotel ? 'Please choose your hotel.'
+      : !regSelfie ? 'Please take your registration selfie.' : '';
+    const box = $('#regErr');
+    if (err) { box.textContent = err; box.className = 'err'; window.scrollTo(0, 0); return; }
+    const btn = $('#doReg'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+    try {
+      const r = await api('register', { email, name, phone, designation, hotel, deviceId: deviceId(), photo: b64(regSelfie) });
+      setEmployee(r.employee); regSelfie = null;
+      showHome('Registered! Your ID is ' + r.employee.id + '.');
+    } catch (e) {
+      box.textContent = e.message; box.className = 'err'; window.scrollTo(0, 0);
+      btn.disabled = false; btn.textContent = 'Register';
+    }
+  };
+}
+
+/* ---------- Home ---------- */
+let clockTimer = null, today = null;
+function hm(h) { if (h == null || h === '') return '--'; const m = Math.round(h * 60); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); }
+function codeColors(code) {
+  return ({ P: ['#C8E6C9', '#1B5E20'], IN: ['#C8E6C9', '#1B5E20'], H: ['#FFE0B2', '#8D4B00'], MP: ['#FFE0B2', '#8D4B00'], MI: ['#FFE0B2', '#8D4B00'],
+    A: ['#FFCDD2', '#B71C1C'], WO: ['#E0E0E0', '#424242'], HOL: ['#E0E0E0', '#424242'], L: ['#BBDEFB', '#0D47A1'] })[code] || ['#fff', '#111'];
+}
+async function showHome(okMsg, errMsg) {
+  const emp = employee();
+  if (!emp) return showRegister();
+  app.innerHTML = header(emp.hotel, `${emp.name} · ${emp.designation}\nID ${emp.id}`) + installTip() +
+    `<div class="card clock"><div class="d" id="cDate"></div><div class="t" id="cTime"></div>
+      <div class="times"><div><small>Check-In</small><b id="tIn">--:--</b></div><div><small>Check-Out</small><b id="tOut">--:--</b></div><div><small>Hours</small><b id="tHrs">--</b></div></div>
+      <div id="tStatus"></div></div>
+    <div id="msgOk" class="${okMsg ? 'ok' : 'hidden'}">${esc(okMsg || '')}</div>
+    <div id="msgErr" class="${errMsg ? 'err' : 'hidden'}">${esc(errMsg || '')}</div>
+    <div id="actions" class="stack"><div class="muted"><span class="spinner dark"></span></div></div>
+    <div class="stack" style="margin-top:12px">
+      <button class="outline" id="goCal">📅 My attendance calendar</button>
+      <button class="link" id="refresh">Refresh</button>
+      <p class="muted">Your selfie, time and location are saved for HR and payroll. Mark attendance only from your own phone, at the hotel.</p>
+    </div>`;
+  bindTip();
+  const tick = () => {
+    const n = new Date();
+    $('#cDate').textContent = n.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    $('#cTime').textContent = n.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  };
+  clearInterval(clockTimer); tick(); clockTimer = setInterval(tick, 1000);
+  $('#goCal').onclick = () => showCalendar();
+  $('#refresh').onclick = () => showHome();
+  render(today);
+  try {
+    const r = await api('me', { employeeId: emp.id, deviceId: deviceId() });
+    setEmployee(Object.assign({}, emp, r.employee));
+    today = r.today; render(today);
+  } catch (e) {
+    if (e.reRegister) { setEmployee(null); return showRegister(e.message); }
+    const b = $('#msgErr'); b.textContent = e.message; b.className = 'err';
+    render(today);
+  }
+}
+function render(t) {
+  if (!$('#tIn')) return;
+  $('#tIn').textContent = (t && t.checkIn) || '--:--';
+  $('#tOut').textContent = (t && t.checkOut) || '--:--';
+  $('#tHrs').textContent = t ? hm(t.hours) : '--';
+  if (t && t.status) { const [bg, fg] = codeColors(t.code); $('#tStatus').innerHTML = `<span class="chip" style="background:${bg};color:${fg}">${esc(t.status)}</span>`; }
+  else $('#tStatus').innerHTML = '';
+  const a = $('#actions');
+  if (!t || !t.checkIn) {
+    a.innerHTML = `<button class="big in" id="bIn">CHECK IN</button><button class="link" id="bNight">Ending a night shift? Check out instead</button>`;
+    $('#bIn').onclick = () => punch('IN');
+    $('#bNight').onclick = () => punch('OUT');
+  } else {
+    a.innerHTML = `<button class="big out" id="bOut">${t.checkOut ? 'UPDATE CHECK-OUT' : 'CHECK OUT'}</button>`;
+    $('#bOut').onclick = () => punch('OUT');
+  }
+}
+async function punch(type) {
+  const emp = employee();
+  $('#msgOk').className = 'hidden'; $('#msgErr').className = 'hidden';
+  const fixP = getFix(); // start GPS while the camera is open
+  const photo = await openCamera({ title: type === 'IN' ? 'Check-In selfie' : 'Check-Out selfie', confirmLabel: type === 'IN' ? 'Check In' : 'Check Out' });
+  if (!photo) return;
+  const a = $('#actions');
+  a.innerHTML = `<button class="big ${type === 'IN' ? 'in' : 'out'}" disabled><span class="spinner"></span> Saving…</button>`;
+  const fix = await Promise.race([fixP, new Promise(r => setTimeout(() => r(null), 12000))]);
+  const body = { employeeId: emp.id, deviceId: deviceId(), type, photo: b64(photo), clientTime: new Date().toISOString() };
+  if (fix) Object.assign(body, { lat: fix.lat, lng: fix.lng, accuracy: fix.accuracy, mock: false });
+  try {
+    const r = await api('punch', body);
+    today = r.today || today;
+    showHome(r.message + (fix ? '' : '\n(Location was off — please allow Location for this site and keep GPS on.)'));
+  } catch (e) {
+    showHome(null, e.message);
+  }
+}
+
+/* ---------- Calendar ---------- */
+let calY, calM, calDays = {}, calSel = null;
+async function showCalendar() {
+  clearInterval(clockTimer);
+  const emp = employee();
+  const now = new Date();
+  if (calY == null) { calY = now.getFullYear(); calM = now.getMonth(); }
+  const monthKey = calY + '-' + String(calM + 1).padStart(2, '0');
+  const isCurrent = calY === now.getFullYear() && calM === now.getMonth();
+  app.innerHTML = header('My attendance', `${emp.name} · ${emp.hotel}`) +
+    `<div class="card"><div class="cal-head"><button id="prev">◀</button>
+      <h2>${new Date(calY, calM, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</h2>
+      <button id="next" ${isCurrent ? 'disabled style="opacity:.3"' : ''}>▶</button></div>
+      <div id="calBody"><div class="muted" style="padding:30px"><span class="spinner dark"></span></div></div></div>
+    <div id="calDetail"></div><div id="calSum"></div>
+    <p class="muted">Wrong entry? Ask your GM — they correct it in the attendance sheet.</p>
+    <button class="outline" id="back">Back</button>`;
+  $('#back').onclick = () => { calY = null; showHome(); };
+  $('#prev').onclick = () => { if (calM === 0) { calM = 11; calY--; } else calM--; calSel = null; showCalendar(); };
+  $('#next').onclick = () => { if (isCurrent) return; if (calM === 11) { calM = 0; calY++; } else calM++; calSel = null; showCalendar(); };
+  try {
+    const r = await api('history', { employeeId: emp.id, month: monthKey });
+    calDays = {};
+    (r.days || []).forEach(d => { calDays[Number(d.date.slice(8, 10))] = d; });
+  } catch (e) {
+    $('#calBody').innerHTML = `<div class="err">${esc(e.message)}</div>`; return;
+  }
+  drawCal(now);
+}
+function drawCal(now) {
+  const first = new Date(calY, calM, 1), n = new Date(calY, calM + 1, 0).getDate();
+  const lead = (first.getDay() + 6) % 7;
+  let h = '<div class="grid">' + ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<div class="wd">${d}</div>`).join('');
+  for (let i = 0; i < lead; i++) h += '<div></div>';
+  for (let d = 1; d <= n; d++) {
+    const rec = calDays[d];
+    const [bg, fg] = rec ? codeColors(rec.code) : ['#fff', '#111'];
+    const isToday = calY === now.getFullYear() && calM === now.getMonth() && d === now.getDate();
+    h += `<div class="day ${isToday ? 'today' : ''} ${calSel === d ? 'sel' : ''}" data-d="${d}" style="background:${bg};color:${fg}">${d}${rec ? `<small>${esc(rec.code === 'IN' ? 'IN' : rec.code)}</small>` : ''}</div>`;
+  }
+  $('#calBody').innerHTML = h + '</div>';
+  document.querySelectorAll('.day').forEach(el => el.onclick = () => { calSel = Number(el.dataset.d); drawCal(now); });
+  if (calSel) {
+    const r = calDays[calSel];
+    const dd = String(calSel).padStart(2, '0') + '-' + String(calM + 1).padStart(2, '0') + '-' + calY;
+    let body = `<b>${dd}</b><br>`;
+    if (!r) body += '<span class="muted">No record for this day.</span>';
+    else {
+      const [bg, fg] = codeColors(r.code);
+      body += `<span class="chip" style="background:${bg};color:${fg}">${esc(r.status)}</span><br><br>Check-In: <b>${esc(r.checkIn || '—')}</b> &nbsp; Check-Out: <b>${esc(r.checkOut || '—')}</b>`;
+      if (r.hours != null && r.hours !== '') body += `<br>Hours worked: <b>${hm(r.hours)}</b>`;
+      if (r.flags) body += `<br><span class="muted">Note: ${esc(r.flags)}</span>`;
+    }
+    $('#calDetail').innerHTML = `<div class="card">${body}</div>`;
+  } else $('#calDetail').innerHTML = '';
+  const c = {};
+  Object.values(calDays).forEach(r => { const k = r.code === 'IN' ? 'P' : r.code; c[k] = (c[k] || 0) + 1; });
+  const row = (code, label, v) => { const [bg] = codeColors(code); return `<div><i style="background:${bg}"></i><span>${label}</span><b>${v}</b></div>`; };
+  $('#calSum').innerHTML = `<div class="card legend"><b>This month</b>
+    ${row('P', 'Present', c.P || 0)}${row('H', 'Half day', c.H || 0)}${row('MP', 'Missed punch', (c.MP || 0) + (c.MI || 0))}
+    ${row('A', 'Absent', c.A || 0)}${row('WO', 'Week off / holiday', (c.WO || 0) + (c.HOL || 0))}${row('L', 'Leave', c.L || 0)}</div>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Start                                                               */
+/* ------------------------------------------------------------------ */
+document.addEventListener('visibilitychange', () => { if (!document.hidden && $('#tIn') && $('#cam').style.display !== 'block') showHome(); });
+employee() ? showHome() : showRegister();
+</script>
+</body>
+</html>
